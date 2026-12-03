@@ -5,7 +5,7 @@ A responsive image gallery of twelve AI-generated artworks, arranged in three ha
 
 **Live demo:** https://ayuvcoder.github.io/CodeAlpha_ImageGallery/
 
-![Museum of NightCafe screenshot](gallery.jpg)
+![Museum of NightCafe screenshot](gallery.png)
 
 ## Features
 
