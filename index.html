@@ -2,60 +2,136 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Museum of NightCafe | AI Art Gallery by Ayushman Verma</title>
   <meta name="description" content="A curated gallery of twelve AI-generated artworks created with NightCafe Studio, arranged in three halls: Wonders, Gardens, and Cities.">
   <meta name="author" content="Ayushman Verma">
   <meta name="theme-color" content="#1E1530">
+  <meta name="color-scheme" content="dark">
 
   <!-- Preview card when the link is shared (LinkedIn, WhatsApp) -->
   <meta property="og:type" content="website">
   <meta property="og:title" content="Museum of NightCafe">
   <meta property="og:description" content="Twelve AI-generated artworks in three halls, curated by Ayushman Verma.">
   <meta property="og:url" content="https://ayuvcoder.github.io/CodeAlpha_ImageGallery/">
-  <meta property="og:image" content="https://ayuvcoder.github.io/CodeAlpha_ImageGallery/images/wonders-2.jpg">
+  <meta property="og:image" content="https://ayuvcoder.github.io/CodeAlpha_ImageGallery/images/preview.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
 
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🏛️</text></svg>">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%231E1530'/><rect x='16' y='12' width='32' height='40' rx='4' fill='none' stroke='%23F4B0AB' stroke-width='4'/><circle cx='32' cy='26' r='5' fill='%23F4B0AB'/><path d='M20 48l9-12 7 8 5-6 7 10z' fill='%23F4B0AB'/></svg>">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
 
+  <script>document.documentElement.classList.add("js");</script>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-  <!-- Header -->
-  <header class="hero">
-    <p class="eyebrow">Curated by Ayushman Verma</p>
-    <h1>Museum of NightCafe</h1>
-    <p class="tagline">Twelve works, three halls, all created with AI prompts.</p>
-    <p class="about">These artworks are AI-generated on NightCafe Studio. I wrote the prompts, chose the models and curated the collection. Tap any artwork to step closer and read its plaque.</p>
-    <ul class="stats">
-      <li><strong>12</strong> works</li>
-      <li><strong>3</strong> halls</li>
-      <li><strong>7</strong> AI models</li>
-    </ul>
+  <a class="skip-link" href="#gallerySection">Skip to the gallery</a>
+
+  <!-- Top bar -->
+  <header class="topbar" id="top">
+    <div class="topbar-inner">
+      <a class="brand" href="#top">Museum of NightCafe</a>
+      <button class="menu-btn" id="menuBtn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="navLinks">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+      <nav class="nav-links" id="navLinks" aria-label="Main">
+        <a href="#gallerySection" data-section="gallerySection">Gallery</a>
+        <a href="#curator" data-section="curator">Curator</a>
+        <a href="#process" data-section="process">How it’s made</a>
+        <a href="https://creator.nightcafe.studio/u/notREALjapanese" target="_blank" rel="noopener noreferrer">NightCafe ↗</a>
+      </nav>
+    </div>
   </header>
 
-  <!-- Hall filters (data-note is the blurb shown under the buttons) -->
-  <nav class="filters" aria-label="Filter artworks by hall">
-    <button class="filter-btn active" data-filter="all" data-note="Twelve works in three halls. Choose a hall to step inside." aria-pressed="true">All</button>
-    <button class="filter-btn" data-filter="wonders" data-note="Impossible libraries and staircases, reclaimed by glowing roots." aria-pressed="false">Wonders</button>
-    <button class="filter-btn" data-filter="gardens" data-note="Greenhouses, clockwork birds and flowers made of brass." aria-pressed="false">Gardens</button>
-    <button class="filter-btn" data-filter="cities" data-note="Neon undercities, Victorian fireworks and figures in the fog." aria-pressed="false">Cities</button>
-  </nav>
-  <p class="hall-note" id="hallNote">Twelve works in three halls. Choose a hall to step inside.</p>
+  <!-- Hero -->
+  <section class="hero" id="home">
+    <div class="hero-text">
+      <p class="eyebrow">Curated by Ayushman Verma</p>
+      <h1>Museum of NightCafe</h1>
+      <p class="tagline">Twelve works, three halls, all created with AI prompts.</p>
+      <p class="about">These artworks are AI-generated on NightCafe Studio. I wrote the prompts, chose the models and curated the collection. Tap any artwork to step closer and read its plaque.</p>
+      <ul class="stats">
+        <li><strong>12</strong> works</li>
+        <li><strong>3</strong> halls</li>
+        <li><strong>7</strong> AI models</li>
+      </ul>
+      <div class="hero-actions">
+        <button class="btn" id="tourBtn" type="button">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+          Start the tour
+        </button>
+      </div>
+    </div>
 
-  <!-- Gallery grid (tiles are created by script.js) -->
-  <main>
-    <section class="gallery" id="gallery" aria-live="polite"></section>
+    <div class="collage" aria-hidden="true">
+      <img class="collage-img c1" src="images/wonders-3.jpg" alt="" decoding="async" onerror="this.style.display='none'">
+      <img class="collage-img c2" src="images/wonders-2.jpg" alt="" decoding="async" onerror="this.style.display='none'">
+      <img class="collage-img c3" src="images/cities-3.jpg" alt="" decoding="async" onerror="this.style.display='none'">
+    </div>
+  </section>
+
+  <div class="divider" aria-hidden="true"><span></span><i>◆</i><span></span></div>
+
+  <!-- Gallery -->
+  <section class="gallery-section" id="gallerySection">
+    <div class="toolbar">
+      <nav class="filters" aria-label="Filter artworks by hall">
+        <button class="filter-btn active" data-filter="all" data-note="Twelve works in three halls. Choose a hall to step inside." aria-pressed="true">All <span class="count">12</span></button>
+        <button class="filter-btn" data-filter="wonders" data-note="Impossible libraries and staircases, reclaimed by glowing roots." aria-pressed="false">Wonders <span class="count">4</span></button>
+        <button class="filter-btn" data-filter="gardens" data-note="Greenhouses, clockwork birds and flowers made of brass." aria-pressed="false">Gardens <span class="count">4</span></button>
+        <button class="filter-btn" data-filter="cities" data-note="Neon undercities, Victorian fireworks and figures in the fog." aria-pressed="false">Cities <span class="count">4</span></button>
+      </nav>
+
+      <div class="search">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input type="search" id="searchInput" placeholder="Search title or tag" aria-label="Search artworks by title or tag" autocomplete="off">
+        <button class="search-clear" id="searchClear" type="button" aria-label="Clear search" hidden>×</button>
+      </div>
+    </div>
+
+    <div class="tag-chip" id="tagChip" hidden>
+      <span>Showing <strong id="tagChipText"></strong></span>
+      <button id="tagChipClear" type="button" aria-label="Clear tag filter">×</button>
+    </div>
+
+    <p class="hall-note" id="hallNote">Twelve works in three halls. Choose a hall to step inside.</p>
+
+    <div class="gallery" id="gallery" aria-live="polite"></div>
+    <p class="empty-msg" id="emptyMsg" hidden>No artworks match that. Try another word, or clear the filters.</p>
     <noscript><p class="hall-note">Please turn on JavaScript to view the gallery.</p></noscript>
-  </main>
+  </section>
+
+  <div class="divider" aria-hidden="true"><span></span><i>◆</i><span></span></div>
+
+  <!-- Curator's note -->
+  <section class="curator" id="curator">
+    <div class="curator-card reveal">
+      <div class="curator-photo">
+        <span class="curator-initials">AV</span>
+        <img src="images/curator.jpg" alt="Ayushman Verma, curator of the museum" decoding="async" onerror="this.style.display='none'">
+      </div>
+      <div class="curator-text">
+        <p class="eyebrow">Curator’s note</p>
+        <h2>Why these twelve</h2>
+        <p>Out of everything I have generated on NightCafe, these twelve are the pieces I would hang first. Three ideas run through them: light, from sunbeams through glass domes to lanterns in fog; impossible spaces, like libraries with no floor and staircases wrapped in roots; and the meeting of grown and built things, such as brass wings, clockwork petals and iron stairs under moss.</p>
+        <p>I did not draw these by hand. I wrote each scene, chose the model and kept the results that matched what I had imagined. That is the craft on show here: prompting, choosing and curating.</p>
+        <ul class="themes">
+          <li>Light through glass</li>
+          <li>Impossible spaces</li>
+          <li>Grown meets built</li>
+        </ul>
+        <p class="sign">Ayushman Verma</p>
+      </div>
+    </div>
+  </section>
 
   <!-- How these were made -->
-  <section class="process" id="process">
+  <section class="process reveal" id="process">
     <h2>How these were made</h2>
     <p class="process-intro">Every artwork starts as a written prompt and goes through the same three steps.</p>
     <ol class="steps">
@@ -87,55 +163,85 @@
     </ul>
   </section>
 
+  <!-- Footer -->
+  <footer class="footer reveal">
+    <a class="footer-cta" href="https://creator.nightcafe.studio/u/notREALjapanese" target="_blank" rel="noopener noreferrer">
+      View my NightCafe gallery <span class="handle">@notREALjapanese</span>
+    </a>
+    <p>All images are AI-generated with NightCafe Studio. Prompts and curation by Ayushman Verma. Template credits appear on the plaques.</p>
+    <p class="footer-credit">
+      Built as Task 1 of the CodeAlpha Frontend Development Internship ·
+      <a href="https://github.com/ayuVcoder" target="_blank" rel="noopener noreferrer">GitHub: ayuVcoder</a>
+    </p>
+  </footer>
+
+  <!-- Floating buttons -->
+  <button class="fab" id="fab" type="button" hidden>
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+    Tour
+  </button>
+  <button class="to-top" id="toTop" type="button" aria-label="Back to top" hidden>
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+  </button>
+
   <!-- Lightbox -->
   <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Artwork viewer" hidden>
     <div class="lb-top">
       <span class="lb-counter" id="lbCounter"></span>
-      <button class="lb-close" id="lbClose" aria-label="Close viewer">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
-      </button>
+      <div class="lb-actions">
+        <button class="icon-btn" id="lbTour" type="button" aria-label="Play tour" aria-pressed="false">
+          <svg class="ico-play" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+          <svg class="ico-pause" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>
+        </button>
+        <button class="icon-btn" id="lbZoom" type="button" aria-label="Zoom in" aria-pressed="false">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5M11 8v6M8 11h6"/></svg>
+        </button>
+        <button class="icon-btn" id="lbShare" type="button" aria-label="Share this artwork">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
+        </button>
+        <button class="icon-btn" id="lbClose" type="button" aria-label="Close viewer">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
     </div>
+    <div class="lb-progress" id="lbProgress" hidden><span></span></div>
 
     <div class="lb-body">
-      <div class="stage">
-        <button class="nav-btn prev" id="lbPrev" aria-label="Previous artwork">
+      <div class="stage" id="stage">
+        <button class="nav-btn prev" id="lbPrev" type="button" aria-label="Previous artwork">
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
         </button>
         <img id="lbImage" src="" alt="">
-        <button class="nav-btn next" id="lbNext" aria-label="Next artwork">
+        <button class="nav-btn next" id="lbNext" type="button" aria-label="Next artwork">
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
         </button>
       </div>
 
-      <!-- Museum plaque -->
-      <aside class="plaque">
+      <!-- Museum plaque (collapsible on phones) -->
+      <aside class="plaque" id="plaque">
+        <button class="plaque-grip" id="plaqueToggle" type="button" aria-expanded="false" aria-controls="plaqueMore" aria-label="Show the full plaque">
+          <span class="grip-bar"></span>
+        </button>
         <div class="plaque-head">
           <p class="plaque-hall" id="lbHall"></p>
           <span class="ai-badge">AI-generated</span>
         </div>
         <h2 class="plaque-title" id="lbTitle"></h2>
-        <p class="plaque-caption" id="lbCaption"></p>
-        <p class="plaque-label">Prompt</p>
-        <p class="plaque-prompt" id="lbPrompt"></p>
-        <ul class="plaque-tags" id="lbTags"></ul>
-        <p class="plaque-meta" id="lbMeta"></p>
-        <p class="plaque-credit" id="lbCredit" hidden></p>
-        <a class="plaque-link" href="https://creator.nightcafe.studio/u/notREALjapanese" target="_blank" rel="noopener noreferrer">See the full prompt on NightCafe</a>
+        <p class="plaque-hint">Tap the bar above to read the full plaque</p>
+        <div class="plaque-more" id="plaqueMore">
+          <p class="plaque-caption" id="lbCaption"></p>
+          <p class="plaque-label">Prompt</p>
+          <p class="plaque-prompt" id="lbPrompt"></p>
+          <ul class="plaque-tags" id="lbTags"></ul>
+          <p class="plaque-meta" id="lbMeta"></p>
+          <p class="plaque-credit" id="lbCredit" hidden></p>
+          <a class="plaque-link" href="https://creator.nightcafe.studio/u/notREALjapanese" target="_blank" rel="noopener noreferrer">See the full prompt on NightCafe</a>
+        </div>
       </aside>
     </div>
   </div>
 
-  <!-- Footer -->
-  <footer class="footer">
-    <a class="footer-cta" href="https://creator.nightcafe.studio/u/notREALjapanese" target="_blank" rel="noopener noreferrer">
-      View my NightCafe gallery <span class="handle">@notREALjapanese</span>
-    </a>
-    <p>All images are AI-generated with NightCafe Studio. Prompts and curation by Ayushman Verma. Template credits appear on the plaques.</p>
-    <p>
-      Built for the CodeAlpha Frontend Internship (Task 1) ·
-      <a href="https://github.com/ayuVcoder" target="_blank" rel="noopener noreferrer">GitHub: ayuVcoder</a>
-    </p>
-  </footer>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="script.js" defer></script>
 </body>

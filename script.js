@@ -1,10 +1,13 @@
-// ===== Museum of NightCafe: gallery script =====
+// @ts-nocheck
+// ===== Museum of NightCafe v2: gallery script =====
 
 const HALLS = {
   wonders: "Hall of Wonders",
   gardens: "Hall of Gardens",
   cities: "Hall of Cities and Portraits"
 };
+
+const TOUR_MS = 5000; // time each artwork stays on screen during the tour
 
 // One entry per artwork. To add or change a piece, edit this list only.
 const artworks = [
@@ -136,38 +139,29 @@ const artworks = [
     year: "2026"
   }
 ];
-// Show artworks in alphabetical order (ignoring a leading "The" or "A")
+
+// ===== Small helpers =====
+function slugify(text) {
+  return text.toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+}
+
+// Alphabetical order, ignoring a leading "The" or "A"
 function sortKey(title) {
   return title.replace(/^(the|a)\s+/i, "");
 }
+
 artworks.sort((a, b) => sortKey(a.title).localeCompare(sortKey(b.title)));
 
-// ===== Page elements =====
-const gallery = document.getElementById("gallery");
-const hallNote = document.getElementById("hallNote");
-const filterButtons = document.querySelectorAll(".filter-btn");
+const bySlug = {};
+artworks.forEach((art) => {
+  art.slug = slugify(art.title);
+  bySlug[art.slug] = art;
+});
 
-const lightbox = document.getElementById("lightbox");
-const lbBody = document.querySelector(".lb-body");
-const lbImage = document.getElementById("lbImage");
-const lbCounter = document.getElementById("lbCounter");
-const lbHall = document.getElementById("lbHall");
-const lbTitle = document.getElementById("lbTitle");
-const lbCaption = document.getElementById("lbCaption");
-const lbPrompt = document.getElementById("lbPrompt");
-const lbTags = document.getElementById("lbTags");
-const lbMeta = document.getElementById("lbMeta");
-const lbCredit = document.getElementById("lbCredit");
-const lbClose = document.getElementById("lbClose");
-const lbPrev = document.getElementById("lbPrev");
-const lbNext = document.getElementById("lbNext");
+function $(id) {
+  return document.getElementById(id);
+}
 
-let visibleList = artworks.slice(); // artworks in the current hall filter
-let currentIndex = 0;               // position inside visibleList
-let lastFocused = null;
-let closeTimer = null;
-
-// Small helper to create an element
 function makeEl(tag, className, text) {
   const node = document.createElement(tag);
   if (className) node.className = className;
@@ -175,11 +169,70 @@ function makeEl(tag, className, text) {
   return node;
 }
 
+// ===== Page elements =====
+const topbar = $("top");
+const menuBtn = $("menuBtn");
+const navLinks = $("navLinks");
+const tourBtn = $("tourBtn");
+const fab = $("fab");
+const toTop = $("toTop");
+
+const gallerySection = $("gallerySection");
+const gallery = $("gallery");
+const hallNote = $("hallNote");
+const emptyMsg = $("emptyMsg");
+const filterButtons = document.querySelectorAll(".filter-btn");
+const searchInput = $("searchInput");
+const searchClear = $("searchClear");
+const tagChip = $("tagChip");
+const tagChipText = $("tagChipText");
+const tagChipClear = $("tagChipClear");
+
+const lightbox = $("lightbox");
+const lbImage = $("lbImage");
+const lbCounter = $("lbCounter");
+const lbTour = $("lbTour");
+const lbZoom = $("lbZoom");
+const lbShare = $("lbShare");
+const lbClose = $("lbClose");
+const lbProgress = $("lbProgress");
+const lbPrev = $("lbPrev");
+const lbNext = $("lbNext");
+const stage = $("stage");
+const plaque = $("plaque");
+const plaqueToggle = $("plaqueToggle");
+const lbHall = $("lbHall");
+const lbTitle = $("lbTitle");
+const lbCaption = $("lbCaption");
+const lbPrompt = $("lbPrompt");
+const lbTags = $("lbTags");
+const lbMeta = $("lbMeta");
+const lbCredit = $("lbCredit");
+const toast = $("toast");
+
+// ===== State =====
+const state = { hall: "all", query: "", tag: "" };
+let visibleList = artworks.slice(); // artworks matching the current filters
+let current = 0;                    // position inside visibleList
+let lastFocused = null;
+let closeTimer = null;
+let tourTimer = null;
+let toastTimer = null;
+let heroInView = true;
+
+// ===== Toast =====
+function showToast(message) {
+  toast.textContent = message;
+  toast.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove("show"), 2200);
+}
+
 // ===== Build the gallery tiles =====
 function buildTiles() {
   artworks.forEach((art, i) => {
     const tile = makeEl("article", "tile");
-    tile.dataset.hall = art.hall;
+    tile.dataset.slug = art.slug;
     tile.style.setProperty("--i", i);
     tile.tabIndex = 0;
     tile.setAttribute("role", "button");
@@ -191,15 +244,19 @@ function buildTiles() {
     const img = document.createElement("img");
     img.alt = art.title + ", AI-generated artwork";
     img.loading = "lazy";
+    img.decoding = "async";
+    img.addEventListener("load", () => box.classList.add("is-loaded"));
     // If the image file is missing, show the title on a plum block instead
     img.addEventListener("error", () => tile.classList.add("is-broken"));
     img.src = art.file;
 
-    const hallLabel = art.hall.charAt(0).toUpperCase() + art.hall.slice(1);
-    const tag = makeEl("span", "tile-tag", hallLabel);
+    const hallName = art.hall.charAt(0).toUpperCase() + art.hall.slice(1);
+    const label = makeEl("div", "tile-label");
+    label.append(makeEl("span", "tile-hall", hallName), makeEl("span", "tile-title", art.title));
+
     const fallback = makeEl("div", "tile-fallback", art.title);
 
-    box.append(img, tag, fallback);
+    box.append(img, label, fallback);
     frame.append(box);
     tile.append(frame);
 
@@ -213,43 +270,187 @@ function buildTiles() {
 
     gallery.append(tile);
   });
-}
 
-// ===== Hall filters =====
-function applyFilter(filter) {
-  visibleList = artworks.filter((a) => filter === "all" || a.hall === filter);
-  let order = 0;
-
-  gallery.querySelectorAll(".tile").forEach((tile) => {
-    const show = filter === "all" || tile.dataset.hall === filter;
-    tile.classList.toggle("is-hidden", !show);
-    if (show) {
-      tile.style.setProperty("--i", order++);
-      // restart the fade-in animation
-      tile.style.animation = "none";
-      void tile.offsetWidth;
-      tile.style.animation = "";
+  // Fill in the counts on the hall buttons
+  filterButtons.forEach((btn) => {
+    const count = btn.querySelector(".count");
+    const hall = btn.dataset.filter;
+    if (count) {
+      count.textContent = hall === "all" ? artworks.length : artworks.filter((a) => a.hall === hall).length;
     }
   });
 }
 
-filterButtons.forEach((btn) => {
-  btn.addEventListener("click", () => {
-    filterButtons.forEach((b) => {
-      const on = b === btn;
-      b.classList.toggle("active", on);
-      b.setAttribute("aria-pressed", String(on));
-    });
-    hallNote.textContent = btn.dataset.note;
-    applyFilter(btn.dataset.filter);
+// ===== Filters, search and tags =====
+function matches(art) {
+  if (state.hall !== "all" && art.hall !== state.hall) return false;
+  if (state.tag && !art.tags.includes(state.tag)) return false;
+  if (state.query) {
+    const haystack = (art.title + " " + art.tags.join(" ") + " " + HALLS[art.hall]).toLowerCase();
+    return state.query.split(/\s+/).every((word) => haystack.includes(word));
+  }
+  return true;
+}
+
+function updateNote() {
+  const n = visibleList.length;
+  if (state.query || state.tag) {
+    hallNote.textContent = n === 0
+      ? ""
+      : n + (n === 1 ? " work matches" : " works match") + (state.hall !== "all" ? " in this hall." : ".");
+  } else {
+    const active = document.querySelector(".filter-btn.active");
+    hallNote.textContent = active ? active.dataset.note : "";
+  }
+}
+
+function applyFilters(animate) {
+  visibleList = artworks.filter(matches);
+  let order = 0;
+
+  gallery.querySelectorAll(".tile").forEach((tile) => {
+    const show = visibleList.includes(bySlug[tile.dataset.slug]);
+    tile.classList.toggle("is-hidden", !show);
+    if (show) {
+      tile.style.setProperty("--i", order);
+      tile.classList.toggle("lower", order % 2 === 1);
+      order++;
+      if (animate) {
+        // restart the fade-in animation
+        tile.style.animation = "none";
+        void tile.offsetWidth;
+        tile.style.animation = "";
+      }
+    }
   });
+
+  emptyMsg.hidden = visibleList.length > 0;
+  updateNote();
+}
+
+function setHall(hall) {
+  state.hall = hall;
+  filterButtons.forEach((btn) => {
+    const on = btn.dataset.filter === hall;
+    btn.classList.toggle("active", on);
+    btn.setAttribute("aria-pressed", String(on));
+  });
+  applyFilters(true);
+}
+
+function setTag(tag) {
+  state.tag = tag;
+  state.query = "";
+  searchInput.value = "";
+  searchClear.hidden = true;
+  tagChip.hidden = !tag;
+  tagChipText.textContent = tag ? "#" + tag : "";
+  setHall("all");
+}
+
+function resetFilters() {
+  state.query = "";
+  state.tag = "";
+  searchInput.value = "";
+  searchClear.hidden = true;
+  tagChip.hidden = true;
+  setHall("all");
+}
+
+filterButtons.forEach((btn) => {
+  btn.addEventListener("click", () => setHall(btn.dataset.filter));
 });
 
-// ===== Lightbox =====
+searchInput.addEventListener("input", () => {
+  state.query = searchInput.value.trim().toLowerCase().replace(/#/g, "");
+  searchClear.hidden = !searchInput.value;
+  applyFilters(false);
+});
+
+searchClear.addEventListener("click", () => {
+  searchInput.value = "";
+  state.query = "";
+  searchClear.hidden = true;
+  applyFilters(false);
+  searchInput.focus();
+});
+
+tagChipClear.addEventListener("click", () => setTag(""));
+
+// ===== Lightbox: tour, zoom and plaque =====
+function isPlaying() {
+  return lightbox.classList.contains("playing");
+}
+
+function restartProgress() {
+  const bar = lbProgress.firstElementChild;
+  lbProgress.classList.remove("run");
+  void bar.offsetWidth;
+  lbProgress.style.setProperty("--tour-ms", TOUR_MS + "ms");
+  lbProgress.classList.add("run");
+}
+
+function scheduleTour() {
+  clearTimeout(tourTimer);
+  if (!isPlaying()) return;
+  restartProgress();
+  tourTimer = setTimeout(() => showArtwork(current + 1), TOUR_MS);
+}
+
+function setPlaque(expanded) {
+  plaque.classList.toggle("expanded", expanded);
+  plaqueToggle.setAttribute("aria-expanded", String(expanded));
+  plaqueToggle.setAttribute("aria-label", expanded ? "Hide the full plaque" : "Show the full plaque");
+  if (expanded) stopTour();
+}
+
+function exitZoom() {
+  lightbox.classList.remove("zoomed");
+  lbZoom.setAttribute("aria-pressed", "false");
+  lbZoom.setAttribute("aria-label", "Zoom in");
+}
+
+function startTour() {
+  if (visibleList.length < 2) return;
+  exitZoom();
+  setPlaque(false);
+  lightbox.classList.add("playing");
+  lbTour.setAttribute("aria-pressed", "true");
+  lbTour.setAttribute("aria-label", "Pause tour");
+  lbProgress.hidden = false;
+  scheduleTour();
+}
+
+function stopTour() {
+  clearTimeout(tourTimer);
+  lightbox.classList.remove("playing");
+  lbTour.setAttribute("aria-pressed", "false");
+  lbTour.setAttribute("aria-label", "Play tour");
+  lbProgress.hidden = true;
+  lbProgress.classList.remove("run");
+}
+
+function toggleZoom() {
+  const on = !lightbox.classList.contains("zoomed");
+  if (on) stopTour();
+  lightbox.classList.toggle("zoomed", on);
+  lbZoom.setAttribute("aria-pressed", String(on));
+  lbZoom.setAttribute("aria-label", on ? "Zoom out" : "Zoom in");
+  if (on) {
+    requestAnimationFrame(() => {
+      stage.scrollLeft = (stage.scrollWidth - stage.clientWidth) / 2;
+      stage.scrollTop = (stage.scrollHeight - stage.clientHeight) / 2;
+    });
+  }
+}
+
 function showArtwork(index) {
   const total = visibleList.length;
-  currentIndex = (index + total) % total;
-  const art = visibleList[currentIndex];
+  if (total === 0) return;
+  current = (index + total) % total;
+  const art = visibleList[current];
+
+  exitZoom();
 
   // fade the image while the new one loads
   if (lbImage.getAttribute("src") === art.file) {
@@ -261,15 +462,27 @@ function showArtwork(index) {
   }
   lbImage.alt = art.title + ", AI-generated artwork";
 
-  lbCounter.textContent = (currentIndex + 1) + " / " + total;
+  lbCounter.textContent = (current + 1) + " / " + total;
   lbHall.textContent = HALLS[art.hall];
   lbTitle.textContent = art.title;
   lbCaption.textContent = art.caption;
   lbPrompt.textContent = art.prompt;
   lbMeta.textContent = art.model + " · " + art.year;
 
+  // Tags are buttons: tap one to show every work with that tag
   lbTags.innerHTML = "";
-  art.tags.forEach((t) => lbTags.append(makeEl("li", "", "#" + t)));
+  art.tags.forEach((tag) => {
+    const li = document.createElement("li");
+    const btn = makeEl("button", "tag-btn", "#" + tag);
+    btn.type = "button";
+    btn.addEventListener("click", () => {
+      closeLightbox();
+      setTag(tag);
+      gallerySection.scrollIntoView({ behavior: "smooth" });
+    });
+    li.append(btn);
+    lbTags.append(li);
+  });
 
   if (art.credit) {
     lbCredit.textContent = art.credit;
@@ -278,59 +491,127 @@ function showArtwork(index) {
     lbCredit.hidden = true;
   }
 
-  lbBody.scrollTop = 0;
+  plaque.scrollTop = 0;
+
+  const single = total < 2;
+  lbPrev.hidden = single;
+  lbNext.hidden = single;
+  lbTour.hidden = single;
+
+  // keep the address ready for sharing this artwork
+  try {
+    history.replaceState(null, "", "#artwork-" + art.slug);
+  } catch (e) { /* ignore */ }
 
   // preload the neighbours so next/prev feels instant
-  [currentIndex + 1, currentIndex - 1].forEach((n) => {
+  [current + 1, current - 1].forEach((n) => {
     const neighbour = visibleList[(n + total) % total];
     const pre = new Image();
     pre.src = neighbour.file;
   });
+
+  if (isPlaying()) scheduleTour();
 }
 
-function openLightbox(art) {
+function openLightbox(art, withTour) {
+  let index = visibleList.indexOf(art);
+  if (index < 0) {
+    resetFilters();
+    index = visibleList.indexOf(art);
+  }
   lastFocused = document.activeElement;
   clearTimeout(closeTimer);
+  setMenu(false);
   lightbox.hidden = false;
   document.body.classList.add("no-scroll");
-  showArtwork(visibleList.indexOf(art));
+  showArtwork(index);
   requestAnimationFrame(() => lightbox.classList.add("open"));
   lbClose.focus();
+  updateFloating();
+  if (withTour) startTour();
 }
 
 function closeLightbox() {
   if (lightbox.hidden) return;
+  stopTour();
+  exitZoom();
   lightbox.classList.remove("open");
   document.body.classList.remove("no-scroll");
   closeTimer = setTimeout(() => {
     lightbox.hidden = true;
     lbImage.removeAttribute("src");
+    updateFloating();
   }, 250);
-  if (lastFocused) lastFocused.focus();
+  try {
+    history.replaceState(null, "", location.pathname + location.search);
+  } catch (e) { /* ignore */ }
+  if (lastFocused && lastFocused.focus) lastFocused.focus();
+}
+
+async function shareCurrent() {
+  const art = visibleList[current];
+  if (!art) return;
+  const url = location.origin + location.pathname + "#artwork-" + art.slug;
+  const data = {
+    title: art.title + " | Museum of NightCafe",
+    text: art.title + ", an AI-generated artwork by Ayushman Verma.",
+    url: url
+  };
+  if (navigator.share) {
+    try { await navigator.share(data); } catch (e) { /* cancelled */ }
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    showToast("Link copied");
+  } catch (e) {
+    showToast("Copy the link from the address bar");
+  }
 }
 
 lbClose.addEventListener("click", closeLightbox);
-lbPrev.addEventListener("click", () => showArtwork(currentIndex - 1));
-lbNext.addEventListener("click", () => showArtwork(currentIndex + 1));
+lbPrev.addEventListener("click", () => showArtwork(current - 1));
+lbNext.addEventListener("click", () => showArtwork(current + 1));
+lbTour.addEventListener("click", () => (isPlaying() ? stopTour() : startTour()));
+lbZoom.addEventListener("click", toggleZoom);
+lbShare.addEventListener("click", shareCurrent);
+lbImage.addEventListener("click", toggleZoom);
+plaqueToggle.addEventListener("click", () => setPlaque(!plaque.classList.contains("expanded")));
 
 // Tap on the empty dark area to close
 lightbox.addEventListener("click", (e) => {
+  if (lightbox.classList.contains("zoomed")) return;
   const t = e.target;
-  if (t === lightbox || t.classList.contains("lb-body") || t.classList.contains("stage")) {
-    closeLightbox();
-  }
+  if (t === lightbox || t === stage || t.classList.contains("lb-body")) closeLightbox();
 });
 
-// Keyboard: Esc closes, arrows move, Tab stays inside the viewer
+// Hero buttons: start the tour from the first artwork
+function startTourFromPage() {
+  if (visibleList.length === 0) resetFilters();
+  openLightbox(visibleList[0], true);
+}
+tourBtn.addEventListener("click", startTourFromPage);
+fab.addEventListener("click", startTourFromPage);
+
+// ===== Keyboard =====
 document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && topbar.classList.contains("nav-open")) {
+    setMenu(false);
+    menuBtn.focus();
+    return;
+  }
+
   if (lightbox.hidden) return;
 
   if (e.key === "Escape") closeLightbox();
-  if (e.key === "ArrowLeft") showArtwork(currentIndex - 1);
-  if (e.key === "ArrowRight") showArtwork(currentIndex + 1);
+  if (e.key === "ArrowLeft") showArtwork(current - 1);
+  if (e.key === "ArrowRight") showArtwork(current + 1);
 
   if (e.key === "Tab") {
-    const focusables = lightbox.querySelectorAll("button, a[href]");
+    const focusables = Array.from(lightbox.querySelectorAll("button, a[href]")).filter(
+      (el) => !el.hidden && el.getClientRects().length > 0
+    );
+    if (!focusables.length) return;
     const first = focusables[0];
     const last = focusables[focusables.length - 1];
     if (e.shiftKey && document.activeElement === first) {
@@ -343,22 +624,113 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-// Swipe left/right on a phone
+// ===== Touch: swipe the picture, swipe the plaque sheet =====
 let touchX = 0;
 let touchY = 0;
 
-lightbox.addEventListener("touchstart", (e) => {
+stage.addEventListener("touchstart", (e) => {
   touchX = e.changedTouches[0].clientX;
   touchY = e.changedTouches[0].clientY;
 }, { passive: true });
 
-lightbox.addEventListener("touchend", (e) => {
+stage.addEventListener("touchend", (e) => {
+  if (lightbox.classList.contains("zoomed")) return;
   const dx = e.changedTouches[0].clientX - touchX;
   const dy = e.changedTouches[0].clientY - touchY;
   if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
-    showArtwork(dx < 0 ? currentIndex + 1 : currentIndex - 1);
+    showArtwork(dx < 0 ? current + 1 : current - 1);
   }
 }, { passive: true });
 
+let sheetY = 0;
+
+plaque.addEventListener("touchstart", (e) => {
+  sheetY = e.changedTouches[0].clientY;
+}, { passive: true });
+
+plaque.addEventListener("touchend", (e) => {
+  const dy = e.changedTouches[0].clientY - sheetY;
+  const expanded = plaque.classList.contains("expanded");
+  if (!expanded && dy < -30) setPlaque(true);
+  if (expanded && dy > 40 && plaque.scrollTop === 0) setPlaque(false);
+}, { passive: true });
+
+// ===== Menu (phone) =====
+function setMenu(open) {
+  topbar.classList.toggle("nav-open", open);
+  menuBtn.setAttribute("aria-expanded", String(open));
+  menuBtn.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+}
+
+menuBtn.addEventListener("click", () => setMenu(!topbar.classList.contains("nav-open")));
+navLinks.querySelectorAll("a").forEach((a) => a.addEventListener("click", () => setMenu(false)));
+document.addEventListener("click", (e) => {
+  if (!topbar.contains(e.target)) setMenu(false);
+});
+
+// ===== Floating buttons =====
+function updateFloating() {
+  const open = !lightbox.hidden;
+  fab.hidden = heroInView || open;
+  toTop.hidden = window.scrollY < 700 || open;
+}
+
+toTop.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+window.addEventListener("scroll", updateFloating, { passive: true });
+
+// ===== Scroll effects =====
+const revealEls = document.querySelectorAll(".reveal");
+const sectionLinks = document.querySelectorAll(".nav-links a[data-section]");
+
+if ("IntersectionObserver" in window) {
+  // fade sections in as they appear
+  const revealObserver = new IntersectionObserver((entries, observer) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add("is-visible");
+        observer.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.12 });
+  revealEls.forEach((el) => revealObserver.observe(el));
+
+  // highlight the nav link of the section on screen
+  const sectionObserver = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) {
+        sectionLinks.forEach((link) => link.classList.toggle("active", link.dataset.section === entry.target.id));
+      }
+    });
+  }, { rootMargin: "-40% 0px -55% 0px" });
+  ["home", "gallerySection", "curator", "process"].forEach((id) => {
+    const el = $(id);
+    if (el) sectionObserver.observe(el);
+  });
+
+  // show the floating Tour button once the hero button scrolls away
+  const heroObserver = new IntersectionObserver((entries) => {
+    heroInView = entries[0].isIntersecting;
+    updateFloating();
+  });
+  heroObserver.observe(tourBtn);
+} else {
+  revealEls.forEach((el) => el.classList.add("is-visible"));
+  heroInView = false;
+}
+
+// ===== Open an artwork straight from a shared link =====
+function openFromHash() {
+  const match = location.hash.match(/^#artwork-(.+)$/);
+  if (!match) return;
+  const art = bySlug[decodeURIComponent(match[1])];
+  if (art) {
+    resetFilters();
+    openLightbox(art);
+  }
+}
+
 // ===== Start =====
 buildTiles();
+applyFilters(false);
+updateFloating();
+openFromHash();
