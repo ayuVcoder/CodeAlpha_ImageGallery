@@ -1,4 +1,4 @@
-# 🖼️ Image Gallery | CodeAlpha Frontend Internship – Task 1
+# 🖼️ ImageGallery | CodeAlpha Frontend Internship – Task 1
 
 A responsive AI art gallery called **Museum of NightCafe**, with a soft plum dark theme, built with HTML, CSS and JavaScript for the **CodeAlpha Frontend Development Internship**.
 
